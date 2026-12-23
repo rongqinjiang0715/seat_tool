@@ -50,11 +50,11 @@
       overflow: visible; transition: transform 0.2s ease, box-shadow 0.2s ease; z-index: 10;
     }
     .seat-empty { background-color: #cbd5e1; border: 2px dashed #94a3b8; color: #64748b; cursor: default; }
-    .seat-occupied { background-color: #f59e0b; border: 2px solid #d97706; color: white; box-shadow: 0 2px 4px rgba(245,158,11,0.4); cursor: grab; font-size: var(--guest-name-font-size); }
-    .seat-exceeded { background-color: #ef4444; border: 2px solid #b91c1c; color: white; box-shadow: 0 0 8px rgba(239,68,68,0.6); cursor: grab; animation: pulse 1.5s infinite; font-size: var(--guest-name-font-size); }
-    .seat-vegetarian { background-color: #22c55e !important; border-color: #16a34a !important; color: #fff !important; box-shadow: 0 2px 4px rgba(34,197,94,0.4); }
+    .seat-occupied { background-color: #f59e0b; border: 2px solid #d97706; color: #000000; box-shadow: 0 2px 4px rgba(245,158,11,0.4); cursor: grab; font-size: var(--guest-name-font-size); }
+    .seat-exceeded { background-color: #ef4444; border: 2px solid #b91c1c; color: #000000; box-shadow: 0 0 8px rgba(239,68,68,0.6); cursor: grab; animation: pulse 1.5s infinite; font-size: var(--guest-name-font-size); }
+    .seat-vegetarian { background-color: #22c55e !important; border-color: #16a34a !important; color: #000000 !important; box-shadow: 0 2px 4px rgba(34,197,94,0.4); }
     .seat-exceeded.seat-vegetarian { border-color: #b91c1c !important; }
-    .seat-baby { background-color: #B766AD !important; border-color: #A9539F !important; color: #fff !important; box-shadow: 0 2px 4px rgba(183,102,173,0.4); }
+    .seat-baby { background-color: #B766AD !important; border-color: #A9539F !important; color: #000000 !important; box-shadow: 0 2px 4px rgba(183,102,173,0.4); }
     .seat-exceeded.seat-baby { border-color: #b91c1c !important; }
     .baby-seat-badge-active { background-color: #B766AD !important; border-color: #A9539F !important; color: #fff !important; }
     .baby-seat-badge-active:hover { background-color: #A9539F !important; }
@@ -194,6 +194,33 @@
       gap: 1rem;
       align-items: stretch;
     }
+
+    /* === UI 文字放大與加粗優化（提升可讀性） === */
+    body {
+      font-size: 14px;
+      font-weight: 500;
+      color: #0f172a;
+    }
+    .text-\[8px\] { font-size: 10px !important; line-height: 1.25 !important; }
+    .text-\[9px\] { font-size: 11px !important; line-height: 1.3 !important; }
+    .text-\[10px\] { font-size: 12px !important; line-height: 1.35 !important; }
+    .text-\[11px\] { font-size: 13px !important; line-height: 1.4 !important; }
+    .text-xs { font-size: 13.5px !important; line-height: 1.45 !important; }
+    .text-sm { font-size: 15px !important; line-height: 1.45 !important; }
+    .text-base { font-size: 17px !important; line-height: 1.45 !important; }
+    .text-lg { font-size: 20px !important; line-height: 1.35 !important; }
+
+    .font-normal { font-weight: 500 !important; }
+    .font-medium { font-weight: 600 !important; }
+    .font-semibold { font-weight: 700 !important; }
+
+    button, input, select, textarea, label {
+      font-weight: 600;
+    }
+    input::placeholder, textarea::placeholder {
+      font-weight: 500;
+      color: #64748b !important;
+    }
   </style>
 </head>
 <body id="app-root" class="bg-slate-100 h-screen w-screen overflow-hidden flex flex-col font-sans">
@@ -317,7 +344,7 @@
           </div>
           <div>
             <div class="flex justify-between text-[11px] mb-1"><span class="font-medium">座位圈圈直徑:</span><span id="labelSeatDiameter" class="font-bold text-blue-600">28 px</span></div>
-            <input type="range" id="inputSeatDiameter" min="22" max="42" step="1" value="28" oninput="handleSizeChange('seatDiameter', this.value)" class="w-full">
+            <input type="range" id="inputSeatDiameter" min="22" max="80" step="1" value="28" oninput="handleSizeChange('seatDiameter', this.value)" class="w-full">
           </div>
           <div>
             <div class="flex justify-between text-[11px] mb-1"><span class="font-medium">桌面與座位間距:</span><span id="labelSeatGap" class="font-bold text-blue-600">12 px</span></div>
@@ -398,7 +425,7 @@
     </main>
 
     <!-- 右側面板 -->
-    <aside id="sidebarPanel" class="w-96 bg-white border-l border-slate-200 flex flex-col z-20 shadow-xl relative" style="width:384px;flex:0 0 384px;">
+    <aside id="sidebarPanel" class="w-96 bg-white border-l border-slate-200 flex flex-col z-20 shadow-xl relative" style="width:420px;flex:0 0 420px;">
       <div id="sidebarResizeHandle" title="拖曳調整賓客面板寬度" role="separator" aria-orientation="vertical" aria-label="調整賓客面板寬度" tabindex="0"></div>
       <div class="p-3 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
         <span class="text-xs font-bold text-slate-700">賓客與桌況面板</span>
@@ -406,13 +433,14 @@
       </div>
 
       <div class="flex border-b border-slate-200 shrink-0 bg-white">
-        <button id="tabBtnTables" onclick="switchSidebarTab('tables')" class="flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600">桌況與待安排</button>
-        <button id="tabBtnAllGuests" onclick="switchSidebarTab('allGuests')" class="flex-1 py-2 text-xs font-medium text-slate-500 hover:text-slate-800">
+        <button id="tabBtnTables" onclick="switchSidebarTab('tables')" class="flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600 whitespace-nowrap">桌況與待安排</button>
+        <button id="tabBtnAllGuests" onclick="switchSidebarTab('allGuests')" class="flex-1 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">
           總人員清單 (<span id="tabTotalGuestGroupCount">0</span>組/<span id="tabTotalGuestSeatCount">0</span>席)
         </button>
+        <button id="tabBtnQuickAdd" onclick="switchSidebarTab('quickAdd')" class="flex-1 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">快速加入</button>
       </div>
 
-      <div class="p-3 border-b border-slate-100 bg-slate-50/70 shrink-0 space-y-1.5">
+      <div id="tabContentQuickAdd" class="hidden flex-1 flex-col min-h-0 overflow-y-auto p-3 border-b border-slate-100 bg-slate-50/70 space-y-1.5">
         <div class="text-[11px] font-semibold text-slate-600 flex justify-between items-center">
           <span>快速加入賓客/攜伴團體:</span>
           <span class="text-[10px] text-amber-600 font-normal">* 親友方別與關係皆為必填</span>
@@ -730,11 +758,11 @@
     });
 
     // ===== 全域設定與狀態 =====
-    var DEFAULT_LAYOUT = { tableDiameter: 130, seatDiameter: 28, gap: 12, tableNameFontSize: 12, guestNameFontSize: 11 };
+    var DEFAULT_LAYOUT = { tableDiameter: 130, seatDiameter: 28, gap: 12, tableNameFontSize: 14, guestNameFontSize: 12 };
 
     var state = {
       zoom: 1,
-      sidebarWidth: 384,
+      sidebarWidth: 420,
       pan: { x: 50, y: 30 },
       isPanning: false,
       panStart: { x: 0, y: 0 },
@@ -761,7 +789,7 @@
       geometryStrokeColor: '#2563eb',
       geometryTextColor: '#0f172a',
       geometryTextSize: 14,
-      layoutConfig: { tableDiameter: 130, seatDiameter: 28, gap: 12, tableNameFontSize: 12, guestNameFontSize: 11 },
+      layoutConfig: { tableDiameter: 130, seatDiameter: 28, gap: 12, tableNameFontSize: 14, guestNameFontSize: 12 },
       tables: [
         { id: 't1', name: '第 1 桌（核心家人）', nameLine1: '第 1 桌', nameLine2: '核心家人', isMainTable: true, capacity: 10, x: 180, y: 110, guestGroups: [
           { id: 'g_1', name: '林承恩與陳怡安', relation: '核心家人', count: 2, vegetarianCount: 1, side: '男方' },
@@ -982,7 +1010,18 @@
     function getSeatDisplayLabel(name) {
       if (!name) return '';
       var t = name.trim();
-      return t.length <= 2 ? t : t.substring(0, 2);
+      var weight = 0;
+      var result = '';
+      var maxWeight = 10; // 最多 3 個中文字元或 10 個英文字元
+      var chars = Array.from(t);
+      for (var i = 0; i < chars.length; i++) {
+        var ch = chars[i];
+        var w = /[\u0000-\u00ff]/.test(ch) ? 1 : (10 / 3);
+        if (weight + w > maxWeight + 0.01) break;
+        result += ch;
+        weight += w;
+      }
+      return result;
     }
 
 
@@ -1300,6 +1339,7 @@
         return;
       }
       state.tables.splice(targetIndex + (insertAfter ? 1 : 0), 0, moving);
+      recordHistoryChange();
       renderCardGroupView();
       showToast('已調整桌次卡片順序');
     }
@@ -1440,8 +1480,9 @@
             ctx.strokeStyle = over ? '#b91c1c' : isBabySeat ? '#A9539F' : (isVegetarian ? '#16a34a' : '#d97706');
             ctx.lineWidth = 2;
             ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold ' + Math.max(9, Math.round(m.seatDiameter * 0.38)) + 'px ' + FONT;
+            ctx.fillStyle = '#000000';
+            var guestFontSize = Math.max(8, Math.min(18, parseInt(state.layoutConfig.guestNameFontSize, 10) || DEFAULT_LAYOUT.guestNameFontSize));
+            ctx.font = 'bold ' + guestFontSize + 'px ' + FONT;
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(getSeatDisplayLabel(seats[i].groupName), sx, sy);
           } else {
@@ -1538,11 +1579,11 @@
       var list = [];
       state.tables.forEach(function (t) {
         t.guestGroups.forEach(function (g) {
-          list.push({ id: g.id, name: g.name, relation: g.relation || '', count: g.count, side: g.side || '男方', locationType: 'table', tableName: t.name, tableId: t.id });
+          list.push({ id: g.id, name: g.name, relation: g.relation || '', count: g.count, side: g.side || '男方', note: g.note || '', locationType: 'table', tableName: t.name, tableId: t.id });
         });
       });
       state.unassignedGuestGroups.forEach(function (g) {
-        list.push({ id: g.id, name: g.name, relation: g.relation || '', count: g.count, side: g.side || '男方', locationType: 'unassigned', tableName: '待安排名單 (未入座)', tableId: null });
+        list.push({ id: g.id, name: g.name, relation: g.relation || '', count: g.count, side: g.side || '男方', note: g.note || '', locationType: 'unassigned', tableName: '待安排名單 (未入座)', tableId: null });
       });
       return list;
     }
@@ -1682,8 +1723,8 @@
         if (list.length === 0) {
           html += '<div class="p-3 text-slate-400 italic text-center">尚無人員名單</div>';
         } else {
-          html += '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:6%"><col style="width:30%"><col style="width:22%"><col style="width:14%"><col style="width:28%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
-            '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">席位人數</th><th class="py-1.5 px-3">安排桌次狀態</th></tr></thead><tbody class="divide-y divide-slate-100">';
+          html += '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:6%"><col style="width:22%"><col style="width:15%"><col style="width:10%"><col style="width:22%"><col style="width:25%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
+            '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">席位人數</th><th class="py-1.5 px-3">安排桌次狀態</th><th class="py-1.5 px-3">備註</th></tr></thead><tbody class="divide-y divide-slate-100">';
           list.forEach(function (g, i) {
             html += '<tr><td class="py-1.5 px-3 text-slate-400">' + (i + 1) + '</td>' +
               '<td class="py-1.5 px-3 font-semibold text-slate-800">' + escapeHtml(g.name) + '</td>' +
@@ -1692,7 +1733,7 @@
               (g.locationType === 'unassigned'
                 ? '<span class="text-rose-600 font-semibold bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded text-[10px]">待安排 (未入座)</span>'
                 : '<span class="text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[10px]">' + escapeHtml(g.tableName) + '</span>') +
-              '</td></tr>';
+              '</td>' + reportNoteCellHtml(g) + '</tr>';
           });
           html += '</tbody></table>';
         }
@@ -1709,11 +1750,11 @@
         html += '<div class="p-6 text-center text-slate-400">目前畫布尚無任何桌次</div>';
       }
       function rows(list) {
-        var h = '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:6%"><col style="width:30%"><col style="width:22%"><col style="width:14%"><col style="width:28%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
-          '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">佔用席位</th><th class="py-1.5 px-3 w-24">親友方別</th></tr></thead><tbody class="divide-y divide-slate-100">';
+        var h = '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:6%"><col style="width:24%"><col style="width:16%"><col style="width:11%"><col style="width:15%"><col style="width:28%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
+          '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">佔用席位</th><th class="py-1.5 px-3 w-24">親友方別</th><th class="py-1.5 px-3">備註</th></tr></thead><tbody class="divide-y divide-slate-100">';
         list.forEach(function (g, i) {
           h += '<tr><td class="py-1.5 px-3 text-slate-400">' + (i + 1) + '</td><td class="py-1.5 px-3 font-semibold text-slate-800">' + escapeHtml(g.name) +
-            '</td><td class="py-1.5 px-3">' + escapeHtml(g.relation || '-') + '</td><td class="py-1.5 px-3 font-bold text-amber-600">' + g.count + ' 席</td><td class="py-1.5 px-3">' + sideBadgeHtml(g.side) + '</td></tr>';
+            '</td><td class="py-1.5 px-3">' + escapeHtml(g.relation || '-') + '</td><td class="py-1.5 px-3 font-bold text-amber-600">' + g.count + ' 席</td><td class="py-1.5 px-3">' + sideBadgeHtml(g.side) + '</td>' + reportNoteCellHtml(g) + '</tr>';
         });
         return h + '</tbody></table>';
       }
@@ -1765,20 +1806,20 @@
         var bride = sortGuestsByDisplayOrder(all.filter(function (g) { return g.side === '女方'; }));
         text += '【宴席賓客名冊（男方 / 女方分類）】\n產出時間：' + d + '\n\n';
         text += '=== 男方親友 (' + groom.length + ' 組 / ' + sum(groom) + ' 席) ===\n';
-        groom.forEach(function (g, i) { text += (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) -> ' + g.tableName + '\n'; });
+        groom.forEach(function (g, i) { text += (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) -> ' + g.tableName + (g.note ? ' | 備註：' + g.note : '') + '\n'; });
         text += '\n=== 女方親友 (' + bride.length + ' 組 / ' + sum(bride) + ' 席) ===\n';
-        bride.forEach(function (g, i) { text += (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) -> ' + g.tableName + '\n'; });
+        bride.forEach(function (g, i) { text += (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) -> ' + g.tableName + (g.note ? ' | 備註：' + g.note : '') + '\n'; });
       } else {
         text += '【宴席各桌次席位與人員配置表】\n產出時間：' + d + '\n\n';
         state.tables.forEach(function (t) {
           text += '=== ' + t.name + ' (已排 ' + sum(t.guestGroups) + ' / 上限 ' + t.capacity + ' 席) ===\n';
           if (t.guestGroups.length === 0) text += '  (尚無人員安排)\n';
-          sortGuestsByDisplayOrder(t.guestGroups).forEach(function (g, i) { text += '  ' + (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) [' + (g.side || '男方') + ']\n'; });
+          sortGuestsByDisplayOrder(t.guestGroups).forEach(function (g, i) { text += '  ' + (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) [' + (g.side || '男方') + ']' + (g.note ? ' | 備註：' + g.note : '') + '\n'; });
           text += '\n';
         });
         if (state.unassignedGuestGroups.length > 0) {
           text += '=== 待安排名單 (' + state.unassignedGuestGroups.length + ' 組) ===\n';
-          sortGuestsByDisplayOrder(state.unassignedGuestGroups).forEach(function (g, i) { text += '  ' + (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) [' + (g.side || '男方') + ']\n'; });
+          sortGuestsByDisplayOrder(state.unassignedGuestGroups).forEach(function (g, i) { text += '  ' + (i + 1) + '. ' + g.name + (g.relation ? ' [' + g.relation + ']' : '') + ' (' + g.count + '人) [' + (g.side || '男方') + ']' + (g.note ? ' | 備註：' + g.note : '') + '\n'; });
         }
       }
 
@@ -1806,22 +1847,22 @@
       var ds = d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate());
 
       if (state.currentReportType === 'bySide') {
-        csv += '親友方別,序號,關係,賓客名稱,席位人數,安排桌次狀態\n';
+        csv += '親友方別,序號,關係,賓客名稱,席位人數,安排桌次狀態,備註\n';
         ['男方', '女方'].forEach(function (side) {
           sortGuestsByDisplayOrder(all.filter(function (g) { return g.side === side; })).forEach(function (g, i) {
-            csv += csvEsc(side) + ',' + (i + 1) + ',' + csvEsc(g.relation || '') + ',' + csvEsc(g.name) + ',' + g.count + ',' + csvEsc(g.tableName) + '\n';
+            csv += csvEsc(side) + ',' + (i + 1) + ',' + csvEsc(g.relation || '') + ',' + csvEsc(g.name) + ',' + g.count + ',' + csvEsc(g.tableName) + ',' + csvEsc(g.note || '') + '\n';
           });
         });
       } else {
-        csv += '桌次名稱,序號,關係,賓客名稱,席位人數,親友方別\n';
+        csv += '桌次名稱,序號,關係,賓客名稱,席位人數,親友方別,備註\n';
         state.tables.forEach(function (t) {
-          if (t.guestGroups.length === 0) csv += csvEsc(t.name) + ',-,"","(空桌)",0,"-"\n';
+          if (t.guestGroups.length === 0) csv += csvEsc(t.name) + ',-,"","(空桌)",0,"-",""\n';
           sortGuestsByDisplayOrder(t.guestGroups).forEach(function (g, i) {
-            csv += csvEsc(t.name) + ',' + (i + 1) + ',' + csvEsc(g.relation || '') + ',' + csvEsc(g.name) + ',' + g.count + ',' + csvEsc(g.side || '男方') + '\n';
+            csv += csvEsc(t.name) + ',' + (i + 1) + ',' + csvEsc(g.relation || '') + ',' + csvEsc(g.name) + ',' + g.count + ',' + csvEsc(g.side || '男方') + ',' + csvEsc(g.note || '') + '\n';
           });
         });
         sortGuestsByDisplayOrder(state.unassignedGuestGroups).forEach(function (g, i) {
-          csv += '"待安排名單",' + (i + 1) + ',' + csvEsc(g.relation || '') + ',' + csvEsc(g.name) + ',' + g.count + ',' + csvEsc(g.side || '男方') + '\n';
+          csv += '"待安排名單",' + (i + 1) + ',' + csvEsc(g.relation || '') + ',' + csvEsc(g.name) + ',' + g.count + ',' + csvEsc(g.side || '男方') + ',' + csvEsc(g.note || '') + '\n';
         });
       }
 
@@ -1841,6 +1882,35 @@
       var hit = function (g) { return g.id !== excludeId && g.name.trim().toLowerCase() === target; };
       if (state.unassignedGuestGroups.some(hit)) return true;
       return state.tables.some(function (t) { return t.guestGroups.some(hit); });
+    }
+
+
+    function editGuestNote(groupId) {
+      var group = findGroup(groupId);
+      if (!group) return;
+      var currentNote = String(group.note || '');
+      var input = prompt('請輸入「' + group.name + '」的備註（留空可清除）：', currentNote);
+      if (input === null) return;
+      var nextNote = input.trim();
+      if (nextNote === currentNote.trim()) return;
+      group.note = nextNote;
+      renderAll();
+      if (state.currentReportType && !$('reportModal').classList.contains('hidden')) {
+        openReportModal(state.currentReportType);
+      }
+      showToast(nextNote ? '已更新「' + group.name + '」的備註' : '已清除「' + group.name + '」的備註');
+    }
+
+    function reportNoteCellHtml(group) {
+      var noteText = String(group.note || '').trim();
+      var safeId = escapeHtml(group.id).replace(/'/g, '&#39;');
+      return '<td class="py-1.5 px-3">' +
+        '<button type="button" onclick="editGuestNote(\'' + safeId + '\')" title="點擊編輯備註" ' +
+        'class="w-full text-left px-2 py-0.5 rounded border border-dashed ' +
+        (noteText ? 'border-amber-300 bg-amber-50 text-slate-700 hover:bg-amber-100' : 'border-slate-300 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600') +
+        ' text-[11px] transition-colors break-words">' +
+        (noteText ? escapeHtml(noteText) : '+ 新增備註') +
+        '</button></td>';
     }
 
     function renameGuest(groupId) {
@@ -3679,21 +3749,21 @@
 
     function switchSidebarTab(tabName) {
       state.activeTab = tabName;
-      var on = 'flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600';
-      var off = 'flex-1 py-2 text-xs font-medium text-slate-500 hover:text-slate-800';
-      if (tabName === 'tables') {
-        $('tabBtnTables').className = on;
-        $('tabBtnAllGuests').className = off;
-        $('tabContentTables').classList.remove('hidden');
-        $('tabContentAllGuests').classList.add('hidden');
-        $('tabContentAllGuests').style.display = '';
-      } else {
-        $('tabBtnAllGuests').className = on;
-        $('tabBtnTables').className = off;
-        $('tabContentTables').classList.add('hidden');
-        $('tabContentAllGuests').classList.remove('hidden');
-        $('tabContentAllGuests').style.display = 'flex';
-      }
+      var on = 'flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600 whitespace-nowrap';
+      var off = 'flex-1 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap';
+      $('tabBtnTables').className = tabName === 'tables' ? on : off;
+      $('tabBtnAllGuests').className = tabName === 'allGuests' ? on : off;
+      $('tabBtnQuickAdd').className = tabName === 'quickAdd' ? on : off;
+
+      $('tabContentTables').classList.toggle('hidden', tabName !== 'tables');
+      $('tabContentTables').style.display = tabName === 'tables' ? '' : 'none';
+
+      $('tabContentAllGuests').classList.toggle('hidden', tabName !== 'allGuests');
+      $('tabContentAllGuests').style.display = tabName === 'allGuests' ? 'flex' : '';
+
+      $('tabContentQuickAdd').classList.toggle('hidden', tabName !== 'quickAdd');
+      $('tabContentQuickAdd').style.display = tabName === 'quickAdd' ? 'flex' : '';
+
       renderSidebar();
     }
 
@@ -4121,11 +4191,54 @@
           ? imp.geometries.map(sanitizeGeometry).filter(function (g) { return !!g; })
           : [];
 
-        state.tables = imp.tables;
-        state.tables.forEach(function (table) {
-          if (table && Object.prototype.hasOwnProperty.call(table, 'locked')) delete table.locked;
+        function normalizeLoadedGuest(g, idx) {
+          var count = Math.max(1, Math.min(10, parseInt(g && g.count, 10) || 1));
+          var side = (g && (g.side === '女方' || g.side === '女' || g.side === '女方親友')) ? '女方' : '男方';
+          var vegRaw = parseInt(g && g.vegetarianCount, 10);
+          var babyRaw = parseInt(g && g.babySeatCount, 10);
+          var normalized = {
+            id: String((g && g.id) || ('g_cloud_' + Date.now() + '_' + idx)),
+            name: String((g && g.name) == null ? '' : g.name).trim(),
+            relation: String((g && g.relation) || '未分類').trim() || '未分類',
+            count: count,
+            vegetarianCount: isNaN(vegRaw) ? 0 : Math.max(0, Math.min(count, vegRaw)),
+            babySeatCount: isNaN(babyRaw) ? 0 : Math.max(0, Math.min(count, babyRaw)),
+            side: side,
+            note: String((g && g.note) == null ? '' : g.note).trim()
+          };
+          if (g && (g.locked === true || String(g.locked).trim().toUpperCase() === 'TRUE' || g.locked === '是')) {
+            normalized.locked = true;
+          }
+          return normalized;
+        }
+        state.tables = imp.tables.map(function (table, tIdx) {
+          var t = Object.assign({}, table);
+          if (Object.prototype.hasOwnProperty.call(t, 'locked')) delete t.locked;
+          t.id = String(t.id || ('t_cloud_' + tIdx));
+          t.name = String(t.name == null ? t.id : t.name).trim() || t.id;
+          t.capacity = Math.max(1, Math.min(14, parseInt(t.capacity, 10) || 10));
+          t.x = isFinite(Number(t.x)) ? Math.round(Number(t.x)) : 0;
+          t.y = isFinite(Number(t.y)) ? Math.round(Number(t.y)) : 0;
+          var hasL1 = Object.prototype.hasOwnProperty.call(t, 'nameLine1') && t.nameLine1 != null;
+          var hasL2 = Object.prototype.hasOwnProperty.call(t, 'nameLine2') && t.nameLine2 != null;
+          if (hasL1 || hasL2) {
+            t.nameLine1 = String(t.nameLine1 == null ? '' : t.nameLine1).trim();
+            t.nameLine2 = String(t.nameLine2 == null ? '' : t.nameLine2).trim();
+          } else {
+            var nameMatch = t.name.match(/^(第\s*\d+\s*桌)(?:（(.*)）|\((.*)\))$/);
+            if (nameMatch) {
+              t.nameLine1 = nameMatch[1];
+              t.nameLine2 = (nameMatch[2] !== undefined ? nameMatch[2] : nameMatch[3]).trim();
+            }
+          }
+          t.guestGroups = Array.isArray(t.guestGroups)
+            ? t.guestGroups.map(normalizeLoadedGuest).filter(function (g) { return !!g.name; })
+            : [];
+          return t;
         });
-        state.unassignedGuestGroups = Array.isArray(imp.unassignedGuestGroups) ? imp.unassignedGuestGroups : [];
+        state.unassignedGuestGroups = Array.isArray(imp.unassignedGuestGroups)
+          ? imp.unassignedGuestGroups.map(normalizeLoadedGuest).filter(function (g) { return !!g.name; })
+          : [];
         state.geometries = importedGeometries;
         setSelectedGeometryIds([]);
         geometryPreview = null; geometrySnapMarker = null;
