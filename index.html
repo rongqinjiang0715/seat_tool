@@ -56,6 +56,8 @@
     .seat-exceeded.seat-vegetarian { border-color: #b91c1c !important; }
     .seat-baby { background-color: #B766AD !important; border-color: #A9539F !important; color: #000000 !important; box-shadow: 0 2px 4px rgba(183,102,173,0.4); }
     .seat-exceeded.seat-baby { border-color: #b91c1c !important; }
+    .seat-vegetarian.seat-baby { background: linear-gradient(135deg, #22c55e 0%, #22c55e 50%, #B766AD 50%, #B766AD 100%) !important; border-color: #A9539F !important; color: #000000 !important; box-shadow: 0 2px 4px rgba(183,102,173,0.4); }
+    .seat-exceeded.seat-vegetarian.seat-baby { border-color: #b91c1c !important; }
     .baby-seat-badge-active { background-color: #B766AD !important; border-color: #A9539F !important; color: #fff !important; }
     .baby-seat-badge-active:hover { background-color: #A9539F !important; }
     .baby-seat-badge-active:focus { outline: none; box-shadow: 0 0 0 2px rgba(183,102,173,0.45) !important; }
@@ -454,7 +456,7 @@
           </div>
         </div>
         <div class="flex gap-1.5 items-center">
-          <input id="newGuestPhoneLast3" type="text" inputmode="numeric" maxlength="3" placeholder="電話後三碼（選填；同名者可用不同後三碼區分）" title="選填；填寫時請輸入 3 位數字" class="flex-1 min-w-0 px-2.5 py-1 text-xs border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500">
+          <input id="newGuestPhoneLast3" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{0,3}" oninput="sanitizePhoneLast3Input(this)" placeholder="電話後三碼（選填；同名者可用不同後三碼區分）" title="選填；填寫時請輸入 3 位數字" class="flex-1 min-w-0 px-2.5 py-1 text-xs border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500">
         </div>
         <div class="flex gap-1.5 items-center">
           <input id="newGuestRelation" type="text" required placeholder="關係 (必填，如核心家人、親戚)" title="關係範例：核心家人、親戚、公司夥伴、大學同學、高中同學、國中同學、長輩朋友、朋友" class="flex-1 min-w-0 px-2.5 py-1 text-xs border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500">
@@ -561,7 +563,7 @@
           </label>
           <label class="block text-xs font-semibold text-slate-700">
             電話後三碼
-            <input id="guestEditorPhoneLast3" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{0,3}" placeholder="選填"
+            <input id="guestEditorPhoneLast3" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{0,3}" oninput="sanitizePhoneLast3Input(this)" placeholder="選填"
               class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
           </label>
           <label class="block text-xs font-semibold text-slate-700">
@@ -1505,8 +1507,10 @@
         maxX = Math.max(maxX, bounds.maxX + 8); maxY = Math.max(maxY, bounds.maxY + 8);
       });
 
-      var padding = 70, headerHeight = 90;
+      var padding = 70;
       var contentW = Math.max(520, (maxX - minX) + padding * 2);
+      var legendOnSeparateRow = contentW < 1040;
+      var headerHeight = legendOnSeparateRow ? 114 : 90;
       var contentH = Math.max(220, (maxY - minY) + padding * 2 + headerHeight);
 
       if (!isFinite(contentW) || !isFinite(contentH) || contentW <= 0 || contentH <= 0) {
@@ -1549,12 +1553,13 @@
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText(text, x + 12, y);
       }
-      var lx = contentW - padding - 390;
-      legend(lx, 32, '#cbd5e1', '#94a3b8', '空席');
-      legend(lx + 65, 32, '#f59e0b', '#d97706', '已入座');
-      legend(lx + 140, 32, '#ef4444', '#b91c1c', '超額席');
-      legend(lx + 220, 32, '#22c55e', '#16a34a', '素食席');
-      legend(lx + 300, 32, '#B766AD', '#A9539F', '嬰兒座椅');
+      var lx = legendOnSeparateRow ? padding : Math.max(padding, contentW - padding - 375);
+      var ly = legendOnSeparateRow ? 82 : 32;
+      legend(lx, ly, '#cbd5e1', '#94a3b8', '空席');
+      legend(lx + 65, ly, '#f59e0b', '#d97706', '已入座');
+      legend(lx + 140, ly, '#ef4444', '#b91c1c', '超額席');
+      legend(lx + 220, ly, '#22c55e', '#16a34a', '素食席');
+      legend(lx + 300, ly, '#B766AD', '#A9539F', '嬰兒座椅');
 
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(padding, headerHeight - 10); ctx.lineTo(contentW - padding, headerHeight - 10); ctx.stroke();
@@ -1579,10 +1584,29 @@
             var over = i >= table.capacity;
             var isVegetarian = !!seats[i].isVegetarian;
             var isBabySeat = !!seats[i].isBabySeat;
-            ctx.fillStyle = isBabySeat ? '#B766AD' : isVegetarian ? '#22c55e' : (over ? '#ef4444' : '#f59e0b');
+            var seatRadius = m.seatDiameter / 2;
+            if (isVegetarian && isBabySeat) {
+              ctx.save();
+              ctx.clip();
+              ctx.fillStyle = '#22c55e';
+              ctx.fillRect(sx - seatRadius - 1, sy - seatRadius - 1, m.seatDiameter + 2, m.seatDiameter + 2);
+              ctx.beginPath();
+              ctx.moveTo(sx + seatRadius + 1, sy - seatRadius - 1);
+              ctx.lineTo(sx + seatRadius + 1, sy + seatRadius + 1);
+              ctx.lineTo(sx - seatRadius - 1, sy + seatRadius + 1);
+              ctx.closePath();
+              ctx.fillStyle = '#B766AD';
+              ctx.fill();
+              ctx.restore();
+              ctx.beginPath();
+              ctx.arc(sx, sy, seatRadius, 0, Math.PI * 2);
+            } else {
+              ctx.fillStyle = isBabySeat ? '#B766AD' : isVegetarian ? '#22c55e' : (over ? '#ef4444' : '#f59e0b');
+              ctx.fill();
+            }
             ctx.strokeStyle = over ? '#b91c1c' : isBabySeat ? '#A9539F' : (isVegetarian ? '#16a34a' : '#d97706');
             ctx.lineWidth = 2;
-            ctx.fill(); ctx.stroke();
+            ctx.stroke();
             ctx.fillStyle = '#000000';
             var guestFontSize = Math.max(8, Math.min(18, parseInt(state.layoutConfig.guestNameFontSize, 10) || DEFAULT_LAYOUT.guestNameFontSize));
             ctx.font = 'bold ' + guestFontSize + 'px ' + FONT;
@@ -1615,20 +1639,32 @@
         ctx.save();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#1e293b';
-        ctx.font = 'bold 12.5px ' + FONT;
-        ctx.fillText(table.name, cx, cy - 9);
+        var tableFontSize = Math.max(8, Math.min(24, parseInt(state.layoutConfig.tableNameFontSize, 10) || DEFAULT_LAYOUT.tableNameFontSize));
+        var maxTableTextW = Math.max(40, m.tableDiameter - 20);
+        var nameParts = getTableNameEditParts(table);
+        var hasSecondLine = !!(nameParts && nameParts.line2.trim());
+        var seatCountY = hasSecondLine ? cy + Math.max(15, tableFontSize * 1.15) : cy + Math.max(11, tableFontSize * 0.85);
+        if (hasSecondLine) {
+          ctx.font = 'bold ' + tableFontSize + 'px ' + FONT;
+          ctx.fillText(nameParts.line1, cx, cy - Math.max(14, tableFontSize * 1.1), maxTableTextW);
+          ctx.font = 'bold ' + Math.max(8, Math.round(tableFontSize * 0.85)) + 'px ' + FONT;
+          ctx.fillText('（' + nameParts.line2 + '）', cx, cy - Math.max(1, tableFontSize * 0.08), maxTableTextW);
+        } else {
+          ctx.font = 'bold ' + tableFontSize + 'px ' + FONT;
+          ctx.fillText(nameParts ? (nameParts.line1 || table.name) : table.name, cx, cy - Math.max(9, tableFontSize * 0.65), maxTableTextW);
+        }
         var seatText = occ + ' / ' + table.capacity + ' 席';
         ctx.font = 'bold 11px ' + FONT;
         if (exceeded) {
           var tw = ctx.measureText(seatText).width;
           ctx.fillStyle = '#fee2e2';
-          drawRoundRect(ctx, cx - tw / 2 - 5, cy + 4, tw + 10, 16, 4);
+          drawRoundRect(ctx, cx - tw / 2 - 5, seatCountY - 8, tw + 10, 16, 4);
           ctx.fill();
           ctx.fillStyle = '#dc2626';
-          ctx.fillText(seatText, cx, cy + 12);
+          ctx.fillText(seatText, cx, seatCountY);
         } else {
           ctx.fillStyle = '#475569';
-          ctx.fillText(seatText, cx, cy + 11);
+          ctx.fillText(seatText, cx, seatCountY);
         }
         ctx.restore();
       });
@@ -1985,6 +2021,15 @@
       return String(name == null ? '' : name).trim().toLowerCase();
     }
 
+    function sanitizePhoneLast3Input(input) {
+      if (!input) return;
+      var cleaned = String(input.value || '')
+        .replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+        .replace(/\D/g, '')
+        .slice(0, 3);
+      if (input.value !== cleaned) input.value = cleaned;
+    }
+
     function normalizeGuestPhoneLast3(phoneLast3) {
       return String(phoneLast3 == null ? '' : phoneLast3).trim();
     }
@@ -1993,9 +2038,9 @@
       if (normalizeGuestNameForMatch(nameA) !== normalizeGuestNameForMatch(nameB)) return false;
       var phoneAValue = normalizeGuestPhoneLast3(phoneA);
       var phoneBValue = normalizeGuestPhoneLast3(phoneB);
-      // 新資料有填電話時，只在後三碼相同才視為重複；新資料未填電話時，仍以姓名判重。
-      if (!phoneAValue) return true;
-      return !!phoneBValue && phoneAValue === phoneBValue;
+      // 對稱判重：同名時只要任一筆未填電話後三碼，或兩筆後三碼相同，即視為重複。
+      if (!phoneAValue || !phoneBValue) return true;
+      return phoneAValue === phoneBValue;
     }
 
     function hasDuplicateGuestIdentity(name, phoneLast3, excludeId) {
@@ -2083,7 +2128,7 @@
         $('guestEditorName').focus();
         return;
       }
-      if (!/^\\d{0,3}$/.test(phoneLast3)) {
+      if (!/^\d{0,3}$/.test(phoneLast3)) {
         alert('電話後三碼請輸入 0 至 3 位數字。');
         $('guestEditorPhoneLast3').focus();
         return;
@@ -2093,7 +2138,7 @@
         $('guestEditorRelation').focus();
         return;
       }
-      if (!/^\\d+$/.test(countText)) {
+      if (!/^\d+$/.test(countText)) {
         alert('席位人數請輸入 1 至 10 的整數。');
         $('guestEditorCount').focus();
         return;
@@ -2104,12 +2149,12 @@
         $('guestEditorCount').focus();
         return;
       }
-      if (!/^\\d+$/.test(vegetarianText) || Number(vegetarianText) > count) {
+      if (!/^\d+$/.test(vegetarianText) || Number(vegetarianText) > count) {
         alert('素食席數需為 0 至席位人數之間的整數。');
         $('guestEditorVegetarianCount').focus();
         return;
       }
-      if (!/^\\d+$/.test(babySeatText) || Number(babySeatText) > count) {
+      if (!/^\d+$/.test(babySeatText) || Number(babySeatText) > count) {
         alert('嬰兒座椅數需為 0 至席位人數之間的整數。');
         $('guestEditorBabySeatCount').focus();
         return;
@@ -2120,7 +2165,7 @@
         return;
       }
       if (hasDuplicateGuestIdentity(name, phoneLast3, group.id)) {
-        alert('【資料重複】全場已有相同姓名且電話後三碼相同的賓客；若為不同人，請填寫不同的電話後三碼。');
+        alert('【資料重複】全場已有同名賓客且電話後三碼相同（或其中一筆未填寫後三碼）；若為不同人，請為兩筆皆填寫不同的電話後三碼。');
         $('guestEditorName').focus();
         return;
       }
@@ -2499,7 +2544,7 @@
 
       if (!name) { alert('請輸入賓客姓名！'); nameInput.focus(); return; }
       if (!relation) { alert('請輸入賓客關係！此欄為必填。'); relationInput.focus(); return; }
-      if (!side) { alert('【請選擇親友方別】\\n請透過下拉式選單選擇「男方親友」或「女方親友」！'); sideSelect.focus(); return; }
+      if (!side) { alert('【請選擇親友方別】\n請透過下拉式選單選擇「男方親友」或「女方親友」！'); sideSelect.focus(); return; }
       if (phoneLast3 && !/^\d{3}$/.test(phoneLast3)) { alert('電話後三碼須為 3 位數字，可留空！'); phoneLast3Input.focus(); return; }
       if (hasDuplicateGuestIdentity(name, phoneLast3)) { alert('【資料重複】全場已有相同姓名且電話後三碼相同的賓客，或新資料未填後三碼；若為不同人，請填寫不同的電話後三碼。'); nameInput.focus(); return; }
       if (isNaN(count) || count < 1 || count > 10) { alert('席位人數請輸入 1 至 10 的整數！'); countInput.focus(); return; }
@@ -2542,8 +2587,9 @@
       tr.className = 'batch-import-row';
       var cells = '';
       for (var col = 0; col < BATCH_IMPORT_HEADERS.length; col++) {
+        var extraAttrs = col === 3 ? ' inputmode="numeric" maxlength="3" pattern="[0-9]{0,3}"' : '';
         cells += '<td class="p-1 border-b border-r border-slate-200">' +
-          '<input type="text" data-import-col="' + col + '" aria-label="' + escapeHtml(BATCH_IMPORT_HEADERS[col]) +
+          '<input type="text" data-import-col="' + col + '"' + extraAttrs + ' aria-label="' + escapeHtml(BATCH_IMPORT_HEADERS[col]) +
           '" class="w-full min-w-0 px-2 py-2 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400" value="' +
           escapeHtml(values[col] == null ? '' : values[col]) + '">' +
           '</td>';
@@ -2592,7 +2638,10 @@
     }
 
     function batchImportInputChanged(event) {
-      if (event.target && event.target.matches('input[data-import-col]')) invalidateBatchImportPreview();
+      if (event.target && event.target.matches('input[data-import-col]')) {
+        if (event.target.getAttribute('data-import-col') === '3') sanitizePhoneLast3Input(event.target);
+        invalidateBatchImportPreview();
+      }
     }
 
     function handleBatchImportPaste(event) {
@@ -4651,6 +4700,7 @@
           return normalized;
         }
         sampleDataLoaded = false;
+        var shouldResetHistory = !!silent && historyUndoStack.length === 0;
         state.tables = imp.tables.map(function (table, tIdx) {
           var t = Object.assign({}, table);
           if (Object.prototype.hasOwnProperty.call(t, 'locked')) delete t.locked;
@@ -4693,6 +4743,12 @@
         $('searchGuestInput').value = '';
         renderAll();
         if (state.activeMainView === 'canvas') zoomToFit();
+        if (shouldResetHistory) {
+          historyUndoStack = [];
+          historyRedoStack = [];
+          historyLastSnapshot = captureHistorySnapshot();
+          updateHistoryButtons();
+        }
         showToast('✅ 已從「座位資訊」載入最新資料');
       } catch (err) {
         if (!silent) alert('雲端讀檔失敗：' + err.message);
