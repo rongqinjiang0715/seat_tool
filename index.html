@@ -288,6 +288,7 @@
     <div class="flex items-center space-x-1.5 relative flex-wrap gap-y-1">
       <button onclick="exportDataToFile()" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm" title="儲存為 JSON">💾 存檔</button>
       <button onclick="document.getElementById('fileImportInput').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm" title="讀取 JSON">📂 讀檔</button>
+      <button onclick="loadSampleData()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm" title="載入完整範例桌次、賓客與場地配置">🧩 載入範例</button>
       <button onclick="saveToGoogleSheet()" id="cloudSaveBtn" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm" title="儲存至 Google Sheet 座位資訊">☁️ 雲端存檔</button>
       <button onclick="loadFromGoogleSheet(false)" id="cloudLoadBtn" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-300 px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm" title="從 Google Sheet 座位資訊讀取">☁️ 雲端讀檔</button>
       <div class="h-5 w-px bg-slate-300 mx-1"></div>
@@ -539,6 +540,79 @@
     </div>
   </div>
 
+  <!-- 報表中的賓客資料編輯 Modal -->
+  <div id="guestEditorModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="guestEditorTitle"
+      class="bg-white w-full max-w-xl rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+      <header class="p-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+        <div>
+          <h2 id="guestEditorTitle" class="font-bold text-sm text-slate-800">編輯賓客資料</h2>
+          <p id="guestEditorLocation" class="text-[11px] text-slate-500 mt-1"></p>
+        </div>
+        <button type="button" onclick="closeGuestEditor()" aria-label="關閉"
+          class="text-slate-400 hover:text-slate-600 p-1 text-base font-bold">✕</button>
+      </header>
+      <div class="p-4 space-y-3 max-h-[70vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs font-semibold text-slate-700">
+            賓客姓名 / 團體名稱 <span class="text-rose-500">*</span>
+            <input id="guestEditorName" type="text" maxlength="80" required
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </label>
+          <label class="block text-xs font-semibold text-slate-700">
+            電話後三碼
+            <input id="guestEditorPhoneLast3" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{0,3}" placeholder="選填"
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </label>
+          <label class="block text-xs font-semibold text-slate-700">
+            關係 / 分類
+            <input id="guestEditorRelation" type="text" maxlength="80"
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </label>
+          <label class="block text-xs font-semibold text-slate-700">
+            親友方別
+            <select id="guestEditorSide"
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="男方">男方</option>
+              <option value="女方">女方</option>
+            </select>
+          </label>
+          <label class="block text-xs font-semibold text-slate-700">
+            席位人數 (1～10)
+            <input id="guestEditorCount" type="number" min="1" max="10" step="1" required
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </label>
+          <label class="block text-xs font-semibold text-slate-700">
+            素食席數
+            <input id="guestEditorVegetarianCount" type="number" min="0" max="10" step="1"
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </label>
+          <label class="block text-xs font-semibold text-slate-700">
+            嬰兒座椅數
+            <input id="guestEditorBabySeatCount" type="number" min="0" max="10" step="1"
+              class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </label>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 self-end pb-2">
+            <input id="guestEditorLocked" type="checkbox" class="rounded text-blue-600">
+            固定此賓客座位
+          </label>
+        </div>
+        <label class="block text-xs font-semibold text-slate-700">
+          備註
+          <textarea id="guestEditorNote" rows="3"
+            class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
+        </label>
+        <p class="text-[11px] text-slate-500">修改後會立即更新男女方名單與桌位席次表；若要保留，請再使用存檔或雲端存檔。</p>
+      </div>
+      <footer class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeGuestEditor()"
+          class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg text-slate-600 hover:bg-white">取消</button>
+        <button type="button" onclick="saveGuestEditor()"
+          class="px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700">儲存資料</button>
+      </footer>
+    </section>
+  </div>
+
   <!-- 自動分位桌次雙行名稱編輯 Modal -->
   <div id="tableNameEditorModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4">
     <section role="dialog" aria-modal="true" aria-labelledby="tableNameEditorTitle"
@@ -663,24 +737,40 @@
 
   <!-- 批量匯入賓客 Modal -->
   <div id="batchImportModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
         <div>
           <h2 class="font-bold text-sm text-slate-800">📋 批量匯入賓客</h2>
-          <p class="text-[11px] text-slate-500 mt-1">貼上試算表資料；支援 Tab 分隔（試算表直接複製）或 CSV。</p>
+          <p class="text-[11px] text-slate-500 mt-1">可直接在表格輸入，或從 Excel／Google 試算表複製多格後，點選表格起始格貼上。</p>
         </div>
-        <button onclick="closeBatchImportModal()" class="text-slate-400 hover:text-slate-600 p-1 text-base font-bold">✕</button>
+        <button onclick="closeBatchImportModal()" class="text-slate-400 hover:text-slate-600 p-1 text-base font-bold" aria-label="關閉">✕</button>
       </div>
       <div class="p-4 flex-1 overflow-y-auto min-h-0 space-y-3">
         <div class="text-[11px] text-slate-600 bg-blue-50 border border-blue-100 rounded-lg p-2.5">
-          不需貼上表頭時，新格式請依序提供五欄或七欄：<b>男/女方、關係、姓名、電話後三碼、總人數</b>（七欄格式再接<b>素食席、嬰兒座椅</b>）。電話後三碼可留空；若填寫須為 3 位數。素食席與嬰兒座椅可填 0，但不可超過總人數。若保留表頭，系統會自動辨識。舊版四欄或六欄資料仍可匯入，未提供的電話後三碼、素食席與嬰兒座椅會設為空白或 0。
-          <div class="mt-1 space-y-1 text-[10px] text-slate-500">
-            <div><b>逗號分隔（CSV）：</b><code class="font-mono break-all">女方,鄰居,張三,123,5,1,1</code></div>
-            <div><b>Tab 分隔（可直接複製試算表欄位）：</b><code class="block font-mono whitespace-pre overflow-x-auto" style="tab-size:2">女方&#9;我的關係&#9;將吳&#9;123&#9;5&#9;1&#9;1</code></div>
-          </div>
-          匯入的團體會先加入「待安排名單」；電話後三碼可留空；若同名資料都有填寫不同後三碼，可視為不同團體；電話後三碼僅顯示於「男女方名單」及「桌次席位表」。
+          欄位順序：<b>男/女方、關係、姓名、電話後三碼、總人數、素食席、嬰兒座椅</b>。電話後三碼可留空；素食席與嬰兒座椅可填 0。貼上時請從欲填入的起始格開始；若複製範圍含表頭，系統會辨識並略過表頭。舊版四欄／六欄資料亦可貼上。
+          <div class="mt-1 text-[10px] text-slate-500">必填：男/女方、關係、姓名、總人數。電話後三碼若填寫須為 3 位數；素食席與嬰兒座椅不可超過總人數。匯入後會先加入「待安排名單」。</div>
         </div>
-        <textarea id="batchImportText" class="w-full h-56 p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 resize-y" placeholder="男方&#9;親戚&#9;王小明&#9;123&#9;2&#9;1&#9;0&#10;女方&#9;高中同學&#9;陳小美&#9;456&#9;1&#9;0&#9;1"></textarea>
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-xs text-slate-600">直接編輯下方儲存格；可用 Tab 鍵移動欄位。</span>
+          <button type="button" onclick="addBatchImportRows(5)" class="shrink-0 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50">＋ 新增 5 列</button>
+        </div>
+        <div class="overflow-auto border border-slate-200 rounded-lg max-h-[45vh]">
+          <table class="min-w-[920px] w-full text-xs border-collapse" aria-label="批量匯入賓客資料表">
+            <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b border-r border-slate-200 text-left w-28">男/女方</th>
+                <th class="p-2 border-b border-r border-slate-200 text-left w-36">關係</th>
+                <th class="p-2 border-b border-r border-slate-200 text-left">姓名／團體名稱</th>
+                <th class="p-2 border-b border-r border-slate-200 text-left w-28">電話後三碼</th>
+                <th class="p-2 border-b border-r border-slate-200 text-left w-24">總人數</th>
+                <th class="p-2 border-b border-r border-slate-200 text-left w-24">素食席</th>
+                <th class="p-2 border-b border-r border-slate-200 text-left w-28">嬰兒座椅</th>
+                <th class="p-2 border-b border-slate-200 w-14">刪除</th>
+              </tr>
+            </thead>
+            <tbody id="batchImportTableBody" class="bg-white"></tbody>
+          </table>
+        </div>
         <div id="batchImportResult" class="hidden text-xs rounded-lg p-3"></div>
       </div>
       <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center shrink-0">
@@ -710,7 +800,7 @@
           <h3 class="font-bold text-slate-800 mb-1">1. 新增與匯入賓客</h3>
           <ul class="list-disc pl-5 space-y-1 text-xs leading-relaxed">
             <li>右側快速加入區可逐筆輸入姓名、關係、親友方別及人數；姓名、關係與方別為必填。</li>
-            <li>批量匯入可使用 Tab 分隔（直接貼上試算表）或逗號分隔 CSV；新格式依序為「男/女方、關係、姓名、電話後三碼、總人數」，也可在末端加上「素食席、嬰兒座椅」。電話後三碼可留空，填寫時須為 3 位數；亦支援含表頭資料及舊版四欄／六欄格式。匯入前請先按「檢查資料」。</li>
+            <li>批量匯入可直接在表格輸入，或從試算表複製資料貼入表格；新格式依序為「男/女方、關係、姓名、電話後三碼、總人數」，也可在末端加上「素食席、嬰兒座椅」。電話後三碼可留空，填寫時須為 3 位數；亦支援含表頭資料及舊版四欄／六欄格式。匯入前請先按「檢查資料」。</li>
             <li>新加入或批量匯入的賓客會先出現在「待安排名單」，再拖曳至指定桌次。</li>
           </ul>
         </section>
@@ -795,54 +885,64 @@
       layoutConfig: { tableDiameter: 130, seatDiameter: 28, gap: 12, tableNameFontSize: 14, guestNameFontSize: 12 },
       tables: [
         { id: 't1', name: '第 1 桌（核心家人）', nameLine1: '第 1 桌', nameLine2: '核心家人', isMainTable: true, capacity: 10, x: 180, y: 110, guestGroups: [
-          { id: 'g_1', name: '林承恩與陳怡安', relation: '核心家人', count: 2, vegetarianCount: 1, side: '男方' },
-          { id: 'g_2', name: '林志宏', relation: '核心家人', count: 1, side: '男方' },
-          { id: 'g_3', name: '張雅惠', relation: '核心家人', count: 1, side: '男方' },
-          { id: 'g_4', name: '陳建國', relation: '核心家人', count: 1, side: '女方' },
-          { id: 'g_5', name: '李秀蘭', relation: '核心家人', count: 1, side: '女方' },
-          { id: 'g_6', name: '黃志明', relation: '長輩朋友', count: 1, side: '男方' },
-          { id: 'g_7', name: '吳淑芬', relation: '長輩朋友', count: 1, side: '男方' },
-          { id: 'g_8', name: '王國強', relation: '親戚', count: 2, side: '男方' }
+          { id: 'g_1', name: '林承恩與陳怡安', relation: '核心家人', count: 2, vegetarianCount: 1, side: '男方', phoneLast3: '001' },
+          { id: 'g_2', name: '林志宏', relation: '核心家人', count: 1, side: '男方', phoneLast3: '002' },
+          { id: 'g_3', name: '張雅惠', relation: '核心家人', count: 1, side: '男方', phoneLast3: '003' },
+          { id: 'g_4', name: '陳建國', relation: '核心家人', count: 1, side: '女方', phoneLast3: '004' },
+          { id: 'g_5', name: '李秀蘭', relation: '核心家人', count: 1, side: '女方', phoneLast3: '005' },
+          { id: 'g_6', name: '黃志明', relation: '長輩朋友', count: 1, side: '男方', phoneLast3: '006' },
+          { id: 'g_7', name: '吳淑芬', relation: '長輩朋友', count: 1, side: '男方', phoneLast3: '007' },
+          { id: 'g_8', name: '王國強', relation: '親戚', count: 2, side: '男方', phoneLast3: '008' }
         ]},
         { id: 't2', name: '第 2 桌（長官貴賓）', nameLine1: '第 2 桌', nameLine2: '長官貴賓', capacity: 10, x: 520, y: 110, guestGroups: [
-          { id: 'g_9', name: '周明德', relation: '公司夥伴', count: 3, babySeatCount: 1, side: '男方' },
-          { id: 'g_10', name: '李志遠', relation: '公司夥伴', count: 2, side: '男方' },
-          { id: 'g_11', name: '張文豪', relation: '公司夥伴', count: 2, side: '男方' },
-          { id: 'g_12', name: '何世昌', relation: '公司夥伴', count: 3, side: '男方' }
+          { id: 'g_9', name: '周明德', relation: '公司夥伴', count: 3, babySeatCount: 1, side: '男方', phoneLast3: '009' },
+          { id: 'g_10', name: '李志遠', relation: '公司夥伴', count: 2, side: '男方', phoneLast3: '010' },
+          { id: 'g_11', name: '張文豪', relation: '公司夥伴', count: 2, side: '男方', phoneLast3: '011' },
+          { id: 'g_12', name: '何世昌', relation: '公司夥伴', count: 3, side: '男方', phoneLast3: '012' }
         ]},
         { id: 't3', name: '第 3 桌（女方親友）', nameLine1: '第 3 桌', nameLine2: '女方親友', capacity: 10, x: 180, y: 400, guestGroups: [
-          { id: 'g_13', name: '陳志強', relation: '親戚', count: 6, vegetarianCount: 2, babySeatCount: 2, side: '女方' },
-          { id: 'g_14', name: '周麗華', relation: '親戚', count: 2, side: '女方' },
-          { id: 'g_15', name: '陳怡君', relation: '親戚', count: 2, side: '女方' }
+          { id: 'g_13', name: '陳志強', relation: '親戚', count: 6, vegetarianCount: 2, babySeatCount: 2, side: '女方', phoneLast3: '013' },
+          { id: 'g_14', name: '周麗華', relation: '親戚', count: 2, side: '女方', phoneLast3: '014' },
+          { id: 'g_15', name: '陳怡君', relation: '親戚', count: 2, side: '女方', phoneLast3: '015' }
         ]},
         { id: 't4', name: '第 4 桌（大學死黨）', nameLine1: '第 4 桌', nameLine2: '大學死黨', capacity: 10, x: 520, y: 400, guestGroups: [
-          { id: 'g_16', name: '阿強', relation: '朋友', count: 2, side: '男方' },
-          { id: 'g_17', name: '大雄與小夫', relation: '大學同學', count: 3, side: '男方' },
-          { id: 'g_18', name: '靜香', relation: '大學同學', count: 2, side: '女方' },
-          { id: 'g_19', name: '王志明', relation: '大學同學', count: 3, side: '男方' }
+          { id: 'g_16', name: '阿強', relation: '朋友', count: 2, side: '男方', phoneLast3: '016' },
+          { id: 'g_17', name: '大雄與小夫', relation: '大學同學', count: 3, side: '男方', phoneLast3: '017' },
+          { id: 'g_18', name: '靜香', relation: '大學同學', count: 2, side: '女方', phoneLast3: '018' },
+          { id: 'g_19', name: '王志明', relation: '大學同學', count: 3, side: '男方', phoneLast3: '019' }
         ]},
         { id: 't5', name: '第 5 桌（公司夥伴）', nameLine1: '第 5 桌', nameLine2: '公司夥伴', capacity: 10, x: 920, y: 110, guestGroups: [
-          { id: 'ug_1', name: '王建國', relation: '公司夥伴', count: 10, side: '男方' }
+          { id: 'ug_1', name: '王建國', relation: '公司夥伴', count: 10, side: '男方', phoneLast3: '020' }
         ]},
         { id: 't6', name: '第 6 桌（公司夥伴）', nameLine1: '第 6 桌', nameLine2: '公司夥伴', capacity: 10, x: 920, y: 400, guestGroups: [
-          { id: 'ug_2', name: '林志偉', relation: '公司夥伴', count: 10, side: '女方' }
+          { id: 'ug_2', name: '林志偉', relation: '公司夥伴', count: 10, side: '女方', phoneLast3: '021' }
         ]},
         { id: 't7', name: '第 7 桌（公司夥伴）', nameLine1: '第 7 桌', nameLine2: '公司夥伴', capacity: 10, x: 180, y: 690, guestGroups: [
-          { id: 'ug_3', name: '陳佳玲', relation: '公司夥伴', count: 10, side: '男方' }
+          { id: 'ug_3', name: '陳佳玲', relation: '公司夥伴', count: 10, side: '男方', phoneLast3: '022' }
         ]},
         { id: 't8', name: '第 8 桌（公司夥伴）', nameLine1: '第 8 桌', nameLine2: '公司夥伴', capacity: 10, x: 520, y: 690, guestGroups: [
-          { id: 'ug_4', name: '張家豪', relation: '公司夥伴', count: 9, side: '男方' }
+          { id: 'ug_4', name: '張家豪', relation: '公司夥伴', count: 9, side: '男方', phoneLast3: '023' }
         ]},
         { id: 't9', name: '第 9 桌（高中同學）', nameLine1: '第 9 桌', nameLine2: '高中同學', capacity: 10, x: 920, y: 690, guestGroups: [
-          { id: 'ug_5', name: '林小美', relation: '高中同學', count: 9, side: '女方' }
+          { id: 'ug_5', name: '林小美', relation: '高中同學', count: 9, side: '女方', phoneLast3: '024' }
         ]}
       ],
       unassignedGuestGroups: []
     };
 
+    // 保留程式內建的完整範例資料，供使用者隨時載入且避免被後續操作改寫。
+    var SAMPLE_DATA = JSON.parse(JSON.stringify({
+      layoutConfig: state.layoutConfig,
+      tables: state.tables,
+      unassignedGuestGroups: state.unassignedGuestGroups,
+      geometries: state.geometries
+    }));
+    var sampleDataLoaded = false;
+
     var draggedData = null;
     var draggedTableId = null;
     var editingTableNameId = null;
+    var editingGuestId = null;
     var editingGuestRelationId = null;
     var editingGuestRelationOptions = [];
     var editingVegetarianGroupId = null;
@@ -1726,8 +1826,8 @@
         if (list.length === 0) {
           html += '<div class="p-3 text-slate-400 italic text-center">尚無人員名單</div>';
         } else {
-          html += '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:6%"><col style="width:21%"><col style="width:10%"><col style="width:14%"><col style="width:10%"><col style="width:19%"><col style="width:20%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
-            '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">電話後三碼</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">席位人數</th><th class="py-1.5 px-3">安排桌次狀態</th><th class="py-1.5 px-3">備註</th></tr></thead><tbody class="divide-y divide-slate-100">';
+          html += '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:5%"><col style="width:18%"><col style="width:9%"><col style="width:11%"><col style="width:8%"><col style="width:16%"><col style="width:24%"><col style="width:9%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
+            '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">電話後三碼</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">席位人數</th><th class="py-1.5 px-3">安排桌次狀態</th><th class="py-1.5 px-3">備註</th><th class="py-1.5 px-2 report-edit-header">操作</th></tr></thead><tbody class="divide-y divide-slate-100">';
           list.forEach(function (g, i) {
             html += '<tr><td class="py-1.5 px-3 text-slate-400">' + (i + 1) + '</td>' +
               '<td class="py-1.5 px-3 font-semibold text-slate-800">' + escapeHtml(g.name) + '</td>' +
@@ -1737,7 +1837,7 @@
               (g.locationType === 'unassigned'
                 ? '<span class="text-rose-600 font-semibold bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded text-[10px]">待安排 (未入座)</span>'
                 : '<span class="text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[10px]">' + escapeHtml(g.tableName) + '</span>') +
-              '</td>' + reportNoteCellHtml(g) + '</tr>';
+              '</td>' + reportNoteCellHtml(g) + reportEditButtonHtml(g) + '</tr>';
           });
           html += '</tbody></table>';
         }
@@ -1754,11 +1854,11 @@
         html += '<div class="p-6 text-center text-slate-400">目前畫布尚無任何桌次</div>';
       }
       function rows(list) {
-        var h = '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:6%"><col style="width:22%"><col style="width:10%"><col style="width:15%"><col style="width:11%"><col style="width:13%"><col style="width:23%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
-          '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">電話後三碼</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">佔用席位</th><th class="py-1.5 px-3 w-24">親友方別</th><th class="py-1.5 px-3">備註</th></tr></thead><tbody class="divide-y divide-slate-100">';
+        var h = '<table class="w-full table-fixed text-left border-collapse"><colgroup><col style="width:5%"><col style="width:18%"><col style="width:9%"><col style="width:11%"><col style="width:8%"><col style="width:10%"><col style="width:30%"><col style="width:9%"></colgroup><thead><tr class="bg-slate-50/50 text-slate-400 text-[10px] border-b border-slate-100">' +
+          '<th class="py-1.5 px-3 w-12">序號</th><th class="py-1.5 px-3">賓客姓名 / 團體</th><th class="py-1.5 px-3">電話後三碼</th><th class="py-1.5 px-3">關係</th><th class="py-1.5 px-3 w-20">佔用席位</th><th class="py-1.5 px-3 w-24">親友方別</th><th class="py-1.5 px-3">備註</th><th class="py-1.5 px-2 report-edit-header">操作</th></tr></thead><tbody class="divide-y divide-slate-100">';
         list.forEach(function (g, i) {
           h += '<tr><td class="py-1.5 px-3 text-slate-400">' + (i + 1) + '</td><td class="py-1.5 px-3 font-semibold text-slate-800">' + escapeHtml(g.name) +
-            '</td><td class="py-1.5 px-3">' + escapeHtml(g.phoneLast3 || '-') + '</td><td class="py-1.5 px-3">' + escapeHtml(g.relation || '-') + '</td><td class="py-1.5 px-3 font-bold text-amber-600">' + g.count + ' 席</td><td class="py-1.5 px-3">' + sideBadgeHtml(g.side) + '</td>' + reportNoteCellHtml(g) + '</tr>';
+            '</td><td class="py-1.5 px-3">' + escapeHtml(g.phoneLast3 || '-') + '</td><td class="py-1.5 px-3">' + escapeHtml(g.relation || '-') + '</td><td class="py-1.5 px-3 font-bold text-amber-600">' + g.count + ' 席</td><td class="py-1.5 px-3">' + sideBadgeHtml(g.side) + '</td>' + reportNoteCellHtml(g) + reportEditButtonHtml(g) + '</tr>';
         });
         return h + '</tbody></table>';
       }
@@ -1791,7 +1891,7 @@
       w.document.write(
         '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + escapeHtml(title) + '</title>' +
         S + ' src="https://cdn.tailwindcss.com">' + E +
-        '<style>@media print{body{padding:10px;font-size:11px}table{break-inside:avoid}}</style></head>' +
+        '<style>@media print{body{padding:10px;font-size:11px}table{break-inside:avoid}.report-edit-header,.report-edit-cell{display:none!important}}</style></head>' +
         '<body class="p-6 text-slate-800"><div class="mb-4 pb-2 border-b border-slate-300 flex justify-between items-center">' +
         '<h1 class="text-base font-bold">' + escapeHtml(title) + '</h1><span class="text-xs text-slate-400">列印時間：' + new Date().toLocaleString('zh-TW') + '</span></div>' +
         content + S + '>setTimeout(function(){window.print();},800);' + E + '</body></html>'
@@ -1921,6 +2021,127 @@
         openReportModal(state.currentReportType);
       }
       showToast(nextNote ? '已更新「' + group.name + '」的備註' : '已清除「' + group.name + '」的備註');
+    }
+
+    function reportEditButtonHtml(group) {
+      var safeId = escapeHtml(group.id).replace(/'/g, '&#39;');
+      return '<td class="py-1.5 px-2 text-center report-edit-cell">' +
+        '<button type="button" onclick="openGuestEditor(\'' + safeId + '\')" title="編輯賓客完整資料" ' +
+        'class="px-1.5 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[10px] font-semibold whitespace-nowrap">✏️ 編輯</button>' +
+        '</td>';
+    }
+
+    function openGuestEditor(groupId) {
+      var group = findGroup(groupId);
+      if (!group) return;
+      editingGuestId = groupId;
+
+      $('guestEditorName').value = String(group.name || '');
+      $('guestEditorPhoneLast3').value = String(group.phoneLast3 || '');
+      $('guestEditorRelation').value = String(group.relation || '未分類');
+      $('guestEditorSide').value = group.side === '女方' ? '女方' : '男方';
+      $('guestEditorCount').value = String(Math.max(1, Math.min(10, parseInt(group.count, 10) || 1)));
+      $('guestEditorVegetarianCount').value = String(getGuestVegetarianCount(group));
+      $('guestEditorBabySeatCount').value = String(getGuestBabySeatCount(group));
+      $('guestEditorNote').value = String(group.note || '');
+      $('guestEditorLocked').checked = !!group.locked;
+
+      var table = state.tables.find(function (item) {
+        return (item.guestGroups || []).some(function (guest) { return guest.id === groupId; });
+      });
+      $('guestEditorLocation').textContent = table ? '目前桌次：' + table.name : '目前位置：待安排名單';
+      $('guestEditorTitle').textContent = '編輯賓客資料：' + group.name;
+
+      var modal = $('guestEditorModal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      $('guestEditorName').focus();
+    }
+
+    function closeGuestEditor() {
+      var modal = $('guestEditorModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.style.display = '';
+      editingGuestId = null;
+    }
+
+    function saveGuestEditor() {
+      var group = findGroup(editingGuestId);
+      if (!group) { closeGuestEditor(); return; }
+
+      var name = $('guestEditorName').value.trim();
+      var phoneLast3 = $('guestEditorPhoneLast3').value.trim();
+      var relation = $('guestEditorRelation').value.trim();
+      var side = $('guestEditorSide').value;
+      var countText = $('guestEditorCount').value.trim();
+      var vegetarianText = $('guestEditorVegetarianCount').value.trim() || '0';
+      var babySeatText = $('guestEditorBabySeatCount').value.trim() || '0';
+
+      if (!name) {
+        alert('賓客姓名不可為空白。');
+        $('guestEditorName').focus();
+        return;
+      }
+      if (!/^\\d{0,3}$/.test(phoneLast3)) {
+        alert('電話後三碼請輸入 0 至 3 位數字。');
+        $('guestEditorPhoneLast3').focus();
+        return;
+      }
+      if (!relation) {
+        alert('關係 / 分類不可為空白。');
+        $('guestEditorRelation').focus();
+        return;
+      }
+      if (!/^\\d+$/.test(countText)) {
+        alert('席位人數請輸入 1 至 10 的整數。');
+        $('guestEditorCount').focus();
+        return;
+      }
+      var count = Number(countText);
+      if (count < 1 || count > 10) {
+        alert('席位人數請輸入 1 至 10 的整數。');
+        $('guestEditorCount').focus();
+        return;
+      }
+      if (!/^\\d+$/.test(vegetarianText) || Number(vegetarianText) > count) {
+        alert('素食席數需為 0 至席位人數之間的整數。');
+        $('guestEditorVegetarianCount').focus();
+        return;
+      }
+      if (!/^\\d+$/.test(babySeatText) || Number(babySeatText) > count) {
+        alert('嬰兒座椅數需為 0 至席位人數之間的整數。');
+        $('guestEditorBabySeatCount').focus();
+        return;
+      }
+      if (side !== '男方' && side !== '女方') {
+        alert('請選擇正確的親友方別。');
+        $('guestEditorSide').focus();
+        return;
+      }
+      if (hasDuplicateGuestIdentity(name, phoneLast3, group.id)) {
+        alert('【資料重複】全場已有相同姓名且電話後三碼相同的賓客；若為不同人，請填寫不同的電話後三碼。');
+        $('guestEditorName').focus();
+        return;
+      }
+
+      group.name = name;
+      group.phoneLast3 = phoneLast3;
+      group.relation = relation;
+      group.side = side;
+      group.count = count;
+      group.vegetarianCount = Number(vegetarianText);
+      group.babySeatCount = Number(babySeatText);
+      group.note = $('guestEditorNote').value.trim();
+      if ($('guestEditorLocked').checked) group.locked = true;
+      else delete group.locked;
+
+      closeGuestEditor();
+      renderAll();
+      if (state.currentReportType && !$('reportModal').classList.contains('hidden')) {
+        openReportModal(state.currentReportType);
+      }
+      showToast('已更新「' + group.name + '」的賓客資料');
     }
 
     function reportNoteCellHtml(group) {
@@ -2305,15 +2526,152 @@
     }
 
     // ===== 批量匯入賓客 =====
+    var BATCH_IMPORT_HEADERS = ['男/女方', '關係', '姓名', '電話後三碼', '總人數', '素食席', '嬰兒座椅'];
+
+    function invalidateBatchImportPreview() {
+      batchImportRows = null;
+      var button = $('batchImportCommitBtn');
+      var result = $('batchImportResult');
+      if (button) button.disabled = true;
+      if (result) result.classList.add('hidden');
+    }
+
+    function createBatchImportRow(values) {
+      values = values || [];
+      var tr = document.createElement('tr');
+      tr.className = 'batch-import-row';
+      var cells = '';
+      for (var col = 0; col < BATCH_IMPORT_HEADERS.length; col++) {
+        cells += '<td class="p-1 border-b border-r border-slate-200">' +
+          '<input type="text" data-import-col="' + col + '" aria-label="' + escapeHtml(BATCH_IMPORT_HEADERS[col]) +
+          '" class="w-full min-w-0 px-2 py-2 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400" value="' +
+          escapeHtml(values[col] == null ? '' : values[col]) + '">' +
+          '</td>';
+      }
+      cells += '<td class="p-1 border-b border-slate-200 text-center"><button type="button" onclick="removeBatchImportRow(this)" title="刪除此列" aria-label="刪除此列" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded">✕</button></td>';
+      tr.innerHTML = cells;
+      return tr;
+    }
+
+    function addBatchImportRows(count, focusFirst) {
+      var body = $('batchImportTableBody');
+      if (!body) return;
+      var current = body.querySelectorAll('tr').length;
+      var amount = Math.max(1, parseInt(count, 10) || 1);
+      for (var i = 0; i < amount; i++) body.appendChild(createBatchImportRow());
+      if (focusFirst) {
+        var first = body.querySelector('tr:last-child input[data-import-col="0"]');
+        if (first) first.focus();
+      }
+    }
+
+    function removeBatchImportRow(button) {
+      var body = $('batchImportTableBody');
+      var row = button && button.closest('tr');
+      if (row) row.remove();
+      if (body && !body.querySelector('tr')) addBatchImportRows(1);
+      invalidateBatchImportPreview();
+    }
+
+    function getBatchImportRawData() {
+      var lines = [BATCH_IMPORT_HEADERS.join('\t')];
+      var rows = $('batchImportTableBody').querySelectorAll('tr');
+      rows.forEach(function (row) {
+        var values = [];
+        row.querySelectorAll('input[data-import-col]').forEach(function (input) {
+          values[parseInt(input.getAttribute('data-import-col'), 10)] = input.value.trim();
+        });
+        while (values.length < BATCH_IMPORT_HEADERS.length) values.push('');
+        if (values.some(function (value) { return value !== ''; })) {
+          lines.push(values.map(function (value) {
+            return String(value || '').replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
+          }).join('\t'));
+        }
+      });
+      return lines.join('\n');
+    }
+
+    function batchImportInputChanged(event) {
+      if (event.target && event.target.matches('input[data-import-col]')) invalidateBatchImportPreview();
+    }
+
+    function handleBatchImportPaste(event) {
+      var target = event.target && event.target.closest('input[data-import-col]');
+      var text = event.clipboardData && event.clipboardData.getData('text/plain');
+      if (!target || !text || (!/[\t\n,]/.test(text))) return;
+
+      var delimiter = text.indexOf('\t') !== -1 ? '\t' : ',';
+      var matrix = text.replace(/\r\n?/g, '\n').split('\n')
+        .filter(function (line) { return line.trim() !== ''; })
+        .map(function (line) { return parseDelimitedLine(line, delimiter); });
+      if (!matrix.length) return;
+      if (delimiter === ',' && text.indexOf('\n') === -1 && matrix[0].length < 4) return;
+
+      var aliases = {
+        side: ['男/女方', '男／女方', '親友方別'],
+        relation: ['關係', '親友關係'],
+        name: ['姓名', '賓客姓名', '團體名稱'],
+        phoneLast3: ['電話後三碼', '電話末三碼', '手機後三碼', '手機末三碼', '電話三碼'],
+        count: ['總人數', '人數', '席位人數', '席位數'],
+        vegetarianCount: ['素食席', '素食席數', '素食席數量', '素食人數', '素食數量'],
+        babySeatCount: ['嬰兒座椅', '嬰兒座椅數', '嬰兒座椅數量', '嬰兒椅', '兒童座椅']
+      };
+      var first = matrix[0].map(normalizeImportHeader);
+      var headerMap = {};
+      Object.keys(aliases).forEach(function (key) {
+        headerMap[key] = first.findIndex(function (cell) { return aliases[key].indexOf(cell) !== -1; });
+      });
+      var hasHeader = ['side', 'relation', 'name', 'count'].every(function (key) { return headerMap[key] !== -1; });
+      var columnMap;
+      if (hasHeader) {
+        columnMap = [headerMap.side, headerMap.relation, headerMap.name, headerMap.phoneLast3,
+          headerMap.count, headerMap.vegetarianCount, headerMap.babySeatCount];
+        matrix.shift();
+      } else if (matrix[0].length === 4) {
+        columnMap = [0, 1, 2, -1, 3, -1, -1];
+      } else if (matrix[0].length === 6) {
+        columnMap = [0, 1, 2, -1, 3, 4, 5];
+      } else {
+        columnMap = [0, 1, 2, 3, 4, 5, 6];
+      }
+
+      var startRow = Array.prototype.indexOf.call(target.closest('tbody').children, target.closest('tr'));
+      var startCol = parseInt(target.getAttribute('data-import-col'), 10) || 0;
+      var body = $('batchImportTableBody');
+      var requiredRows = startRow + matrix.length;
+      if (requiredRows > body.querySelectorAll('tr').length) {
+        addBatchImportRows(requiredRows - body.querySelectorAll('tr').length);
+      }
+
+      event.preventDefault();
+      matrix.forEach(function (sourceRow, rowIndex) {
+        var tr = body.children[startRow + rowIndex];
+        if (!tr) return;
+        columnMap.forEach(function (sourceCol, targetCol) {
+          if (sourceCol < 0 || sourceCol >= sourceRow.length) return;
+          var destCol = hasHeader ? targetCol : startCol + targetCol;
+          if (destCol < 0 || destCol >= BATCH_IMPORT_HEADERS.length) return;
+          var input = tr.querySelector('input[data-import-col="' + destCol + '"]');
+          if (input) input.value = sourceRow[sourceCol];
+        });
+      });
+      invalidateBatchImportPreview();
+      var lastRow = body.children[Math.min(requiredRows - 1, body.children.length - 1)];
+      var lastInput = lastRow && lastRow.querySelector('input[data-import-col="' + Math.min(BATCH_IMPORT_HEADERS.length - 1, startCol + matrix[0].length) + '"]');
+      if (lastInput) lastInput.focus();
+    }
+
     function openBatchImportModal() {
-      $('batchImportText').value = '';
+      $('batchImportTableBody').innerHTML = '';
+      addBatchImportRows(8);
       $('batchImportResult').classList.add('hidden');
       $('batchImportCommitBtn').disabled = true;
       batchImportRows = null;
       var modal = $('batchImportModal');
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
-      $('batchImportText').focus();
+      var firstInput = $('batchImportTableBody').querySelector('input[data-import-col="0"]');
+      if (firstInput) firstInput.focus();
     }
 
     function closeBatchImportModal() {
@@ -2323,7 +2681,7 @@
       batchImportRows = null;
     }
 
-    function parseDelimitedLine(line, delimiter) {
+        function parseDelimitedLine(line, delimiter) {
       var cells = [], cell = '', quoted = false;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
@@ -2458,7 +2816,7 @@
       return { rows: rows, errors: errors };
     }
     function previewBatchImport() {
-      var parsed = parseBatchImportData($('batchImportText').value);
+      var parsed = parseBatchImportData(getBatchImportRawData());
       var result = $('batchImportResult');
       var button = $('batchImportCommitBtn');
       batchImportRows = parsed.errors.length ? null : parsed.rows;
@@ -2481,7 +2839,7 @@
     function commitBatchImport() {
       if (!batchImportRows || !batchImportRows.length) return;
       // 再次檢查名稱，避免預覽後名單已被其他操作修改。
-      var parsed = parseBatchImportData($('batchImportText').value);
+      var parsed = parseBatchImportData(getBatchImportRawData());
       if (parsed.errors.length) {
         previewBatchImport();
         return;
@@ -2505,11 +2863,8 @@
       showToast('✅ 已匯入 ' + parsed.rows.length + ' 組賓客');
     }
 
-    $('batchImportText').addEventListener('input', function () {
-      batchImportRows = null;
-      $('batchImportCommitBtn').disabled = true;
-      $('batchImportResult').classList.add('hidden');
-    });
+    $('batchImportTableBody').addEventListener('input', batchImportInputChanged);
+    $('batchImportTableBody').addEventListener('paste', handleBatchImportPaste);
 
     function selectAllUnassigned(checked) {
       document.querySelectorAll('#unassigned-list input[type="checkbox"]').forEach(function (cb) { cb.checked = checked; });
@@ -4169,6 +4524,47 @@
       updateTransform();
       recordHistoryChange();
     }
+    // ===== 完整範例資料 =====
+    function loadSampleData() {
+      if (!confirm('載入完整範例資料會取代目前畫面中的規劃（尚未儲存的變更也會遺失）。\n\n是否繼續？')) return;
+
+      var sample = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      state.layoutConfig = Object.assign({}, DEFAULT_LAYOUT, sample.layoutConfig);
+      state.tables = sample.tables;
+      state.unassignedGuestGroups = sample.unassignedGuestGroups;
+      state.geometries = sample.geometries;
+      state.selectedTableId = state.tables[0] ? state.tables[0].id : null;
+      pinnedTableId = state.selectedTableId;
+      hoveredTableId = null;
+      state.searchQuery = '';
+      setSelectedGeometryIds([]);
+      geometryPreview = null;
+      geometrySnapMarker = null;
+      geometryDrawing = null;
+      setGeometryTool('select');
+      sampleDataLoaded = true;
+
+      syncLayoutCSS();
+      if ($('searchGuestInput')) $('searchGuestInput').value = '';
+      renderAll();
+      if (state.activeMainView === 'canvas') zoomToFit();
+
+      // 新範例作為新的復原基準，避免復原回載入前的舊資料。
+      historyUndoStack = [];
+      historyRedoStack = [];
+      historyLastSnapshot = captureHistorySnapshot();
+      updateHistoryButtons();
+      showToast('✅ 已載入完整範例資料；存檔時將再次確認是否覆蓋原資料');
+    }
+
+    function confirmSampleDataSave(target) {
+      if (!sampleDataLoaded) return true;
+      if (target === 'Google Sheet') {
+        return confirm('目前載入的是「完整範例資料」。\n\n繼續後，Google Sheet 中的原有規劃將會被範例資料覆蓋。\n\n是否確定覆蓋原資料？');
+      }
+      return confirm('目前載入的是「完整範例資料」。\n\n是否確認匯出範例資料？此操作會另存一份 JSON 檔，不會直接覆蓋既有檔案；若您之後用此檔案取代原規劃檔，原資料將被覆蓋。');
+    }
+
     // ===== Google Sheet 雲端後台串接 =====
     var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwMBrD52aVLxNSwAI7a9QROXzkRa1er1VKd545EoFqWfJwFbel8-M6Wq4HQuwoLcmZN3Q/exec';
 
@@ -4177,12 +4573,13 @@
         alert('請先在 HTML 中填入 Google Apps Script 部署網址 (GAS_WEB_APP_URL)！');
         return;
       }
+      if (!confirmSampleDataSave('Google Sheet')) return;
       var btn = $('cloudSaveBtn');
       if (btn) btn.disabled = true;
       showToast('正在儲存至 Google Sheet「座位資訊」...');
 
       var payload = {
-        version: '1.95',
+        version: '1.99',
         layoutConfig: state.layoutConfig,
         tables: state.tables,
         unassignedGuestGroups: state.unassignedGuestGroups,
@@ -4197,6 +4594,7 @@
         });
         var result = await res.json();
         if (!result.ok) throw new Error(result.error || '寫入失敗');
+        sampleDataLoaded = false;
         showToast('✅ 已儲存至「座位資訊」(' + (result.timestamp || '') + ')');
       } catch (err) {
         alert('雲端存檔失敗：' + err.message);
@@ -4252,6 +4650,7 @@
           }
           return normalized;
         }
+        sampleDataLoaded = false;
         state.tables = imp.tables.map(function (table, tIdx) {
           var t = Object.assign({}, table);
           if (Object.prototype.hasOwnProperty.call(t, 'locked')) delete t.locked;
@@ -4304,7 +4703,8 @@
 
     // ===== 存讀檔 =====
     function exportDataToFile() {
-      var data = { version: '1.95', timestamp: new Date().toISOString(), layoutConfig: state.layoutConfig, tables: state.tables, unassignedGuestGroups: state.unassignedGuestGroups, geometries: state.geometries };
+      if (!confirmSampleDataSave('local file')) return;
+      var data = { version: '1.99', timestamp: new Date().toISOString(), layoutConfig: state.layoutConfig, tables: state.tables, unassignedGuestGroups: state.unassignedGuestGroups, geometries: state.geometries };
       var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
       var d = new Date();
@@ -4314,6 +4714,7 @@
       link.download = '宴席席位規劃_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.json';
       document.body.appendChild(link); link.click(); document.body.removeChild(link);
       URL.revokeObjectURL(url);
+      sampleDataLoaded = false;
       showToast('✅ 已儲存檔案');
     }
 
@@ -4346,6 +4747,7 @@
             g.vegetarianCount = getGuestVegetarianCount(g);
           });
           if (confirm('確定要載入此檔案嗎？目前的規劃將會被覆蓋！')) {
+            sampleDataLoaded = false;
             state.tables = imp.tables;
             state.tables.forEach(function (table) { if (table && Object.prototype.hasOwnProperty.call(table, 'locked')) delete table.locked; });
             state.unassignedGuestGroups = imp.unassignedGuestGroups || [];
